@@ -1,0 +1,23 @@
+{
+  "name": "email-service",
+  "version": "1.0.0",
+  "description": "Standalone email service for Tapza Request Demo - deployable on Vercel",
+  "type": "module",
+  "main": "api/request-demo.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "dev": "vercel dev",
+    "dev:local": "node dev-server.js",
+    "deploy": "vercel"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "nodemailer": "^6.9.15",
+    "dotenv": "^16.4.5"
+  },
+  "devDependencies": {
+    "vercel": "^39.0.0"
+  }
+}
