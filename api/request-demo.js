@@ -8,6 +8,9 @@ const PRODUCT_LABELS = {
   'emr': 'EMR (Clinic Management System)',
 };
 
+const EMAIL_RE = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/;
+const MAX_LENGTH = { fullName: 100, product: 50, email: 254, phoneNumber: 20, message: 5000 };
+
 function validateBody(body) {
   const errors = [];
   if (!body.fullName?.trim()) errors.push('fullName is required');
@@ -15,6 +18,11 @@ function validateBody(body) {
   if (!body.email?.trim()) errors.push('email is required');
   if (!body.phoneNumber?.trim()) errors.push('phoneNumber is required');
   if (!body.message?.trim()) errors.push('message is required');
+  // Exactly one address: commas/semicolons would let one request mail many people.
+  if (body.email?.trim() && !EMAIL_RE.test(body.email.trim())) errors.push('email is invalid');
+  for (const [field, max] of Object.entries(MAX_LENGTH)) {
+    if (String(body[field] ?? '').trim().length > max) errors.push(`${field} is too long`);
+  }
   return errors;
 }
 
