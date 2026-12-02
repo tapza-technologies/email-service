@@ -50,6 +50,18 @@ ALLOWED_ORIGINS=http://localhost:5000,https://yoursite.com
 | `ADMIN_EMAIL` | No | Where admin notifications go (default: GMAIL_USER) |
 | `LOGO_URL` | No | Public URL of logo for emails (e.g. Cloudinary) |
 | `ALLOWED_ORIGINS` | No | Comma-separated frontend URLs allowed to call API (default: `http://localhost:5000`) |
+| `SHEET_WEBHOOK_URL` | No | Apps Script web app URL; when set, every submission is added as a row to the Google Sheet |
+| `SHEET_WEBHOOK_TOKEN` | With the URL | Shared secret; must match the `TOKEN` script property in the Apps Script |
+
+### Record submissions in a Google Sheet
+
+1. In the Google account that sends the emails, create a Google Sheet (e.g. "Request Demo leads").
+2. In the Sheet: **Extensions → Apps Script**, replace the code with `sheets/Code.gs`, and save.
+3. **Project Settings (gear) → Script Properties → Add script property**: `TOKEN` = a long random string (e.g. from `openssl rand -hex 32`).
+4. **Deploy → New deployment → Select type: Web app**. Execute as: **Me**. Who has access: **Anyone**. Deploy, approve the permissions, and copy the **Web app URL**.
+5. In Vercel, add `SHEET_WEBHOOK_URL` (the Web app URL) and `SHEET_WEBHOOK_TOKEN` (the same string), then redeploy.
+
+The first submission adds the header row. If the Sheet is unreachable, the emails still go out and the error appears in the Vercel logs. After editing `Code.gs`, use **Deploy → Manage deployments → Edit → New version** so the URL stays the same.
 
 ### 3. Run Locally
 
@@ -75,10 +87,13 @@ email-service/
 │   └── request-demo.js       # API handler (Vercel serverless)
 ├── lib/
 │   ├── services/
-│   │   └── emailService.js   # Sends emails via Gmail
+│   │   ├── emailService.js   # Sends emails via Gmail
+│   │   └── sheetService.js   # Appends a row to the Google Sheet
 │   └── templates/
 │       ├── thankYouTemplate.js
 │       └── adminNotificationTemplate.js
+├── sheets/
+│   └── Code.gs               # Apps Script pasted into the Google Sheet
 ├── dev-server.js             # Local dev server (no Vercel)
 ├── package.json
 ├── vercel.json
@@ -128,7 +143,8 @@ Your API will be live at: `https://your-project.vercel.app/api/request-demo`
   "product": "pharmacy-management",
   "email": "john@example.com",
   "phoneNumber": "+1234567890",
-  "message": "I'd like to schedule a demo."
+  "message": "I'd like to schedule a demo.",
+  "marketingConsent": true
 }
 ```
 
@@ -139,6 +155,7 @@ Your API will be live at: `https://your-project.vercel.app/api/request-demo`
 | email | Yes | User's email |
 | phoneNumber | Yes | User's phone number |
 | message | Yes | User's message |
+| marketingConsent | No | `true` only if the user ticked the marketing consent box; anything else is recorded as "No" |
 
 **Success response (200):**
 ```json

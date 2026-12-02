@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { sendThankYouEmail, sendAdminNotification } from '../lib/services/emailService.js';
+import { appendToSheet } from '../lib/services/sheetService.js';
 
 const PRODUCT_LABELS = {
   'pharmacy-management': 'Pharmacy Management',
@@ -61,15 +62,21 @@ export default async function handler(req, res) {
 
     const { fullName, product, email, phoneNumber, message } = body;
     const productLabel = PRODUCT_LABELS[product] || product;
-
-    await sendThankYouEmail({ fullName: fullName.trim(), email: email.trim() });
-    await sendAdminNotification({
+    const submission = {
       fullName: fullName.trim(),
       product: productLabel,
       email: email.trim(),
       phoneNumber: (phoneNumber + '').trim(),
       message: message.trim(),
-    });
+      // Strict true check: only an explicit tick counts as consent (older site builds don't send it).
+      marketingConsent: body.marketingConsent === true,
+      submittedAt: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) + ' IST',
+    };
+
+    // Record first so the lead is kept even if Gmail fails; a Sheet outage must not block the emails.
+    await appendToSheet(submission).catch((err) => console.error('Sheet error:', err.message));
+    await sendThankYouEmail({ fullName: submission.fullName, email: submission.email });
+    await sendAdminNotification(submission);
 
     return res.status(200).json({ success: true });
   } catch (err) {
